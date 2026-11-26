@@ -185,6 +185,12 @@ async function mainInvites(){
    });return page;
   }
   const owner=await pageFor(session);
+  if(process.env.SHOPIK_CHECK_PRODUCT_LINKS){
+    const {checkProductLinks}=await import('../../docs/testing/032-product-links/check-links.mts');
+    try { await checkProductLinks({db,owner,wid,cid,output,errors}); }
+    catch(error) { await owner.screenshot({path:path.join(output,'failure.png'),fullPage:true});throw error; }
+    return;
+  }
   if(process.env.SHOPIK_CHECK_POLISH){
     const {checkPolish}=await import('../../docs/testing/031-session-and-visual-polish/check-polish.mts');
     try { await checkPolish({db,owner,wid,cid,uid,pageFor,output,errors,setMembershipFailure:value=>{failMembership=value;}}); }

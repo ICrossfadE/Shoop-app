@@ -11,7 +11,7 @@ export type FailedMutation = { operationId: string; scope: string; workspaceId: 
 
 // Stable order prevents duplicate cache entries for equivalent tag selections.
 export function listKey(scope: string, filter: ListFilter) {
-  return JSON.stringify([scope, '019-or-quantity', filter.kind, filter.kind === 'products' ? filter.category : filter.month, [...new Set(filter.tags)].sort()]);
+  return JSON.stringify([scope, '032-product-links', filter.kind, filter.kind === 'products' ? filter.category : filter.month, [...new Set(filter.tags)].sort()]);
 }
 export function matches(product: TaggedProduct, filter: ListFilter) {
   return product.status === 'active' && (!filter.category || product.category_id === filter.category) && (!filter.tags.length || filter.tags.some((id) => product.tags.some((tag) => tag.id === id)));

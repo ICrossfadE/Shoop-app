@@ -12,7 +12,9 @@ export async function saveProduct(workspaceId: string, productId: string | null,
   if (!parsed.ok) return { ok: false, error: 'Перевірте поля форми.', fields: parsed.fields };
   const tagIds = parseTagIds(input.tag_ids);
   if (!tagIds || (productId !== null && !isProductId(productId))) return { ok: false, error: 'Некоректні продукт або теги.' };
-  return operation(workspaceId, operationId, 'save_product', { id: productId, ...parsed.value, tag_ids: tagIds });
+  // Preserve the exact shape of pre-link retry payloads already stored in receipts.
+  const { product_url, ...value } = parsed.value;
+  return operation(workspaceId, operationId, 'save_product', { id: productId, ...value, ...(input.product_url === undefined ? {} : { product_url }), tag_ids: tagIds });
 }
 export async function setProductStatus(workspaceId: string, productId: string, status: 'completed', operationId: string): Promise<MutationResult> {
   if (!isProductId(productId) || status !== 'completed') return { ok: false, error: 'Некоректний продукт або статус.' };

@@ -43,7 +43,7 @@ test('OR filtering matches either tag once and supports all-category snapshots',
   assert.equal(matches(product, { ...filter, category: 'other' }), false);
   assert.equal(matches({ ...product, status: 'completed' }, filter), false);
   assert.equal(listKey('scope', filter), listKey('scope', { ...filter, tags: ['unknown', 'a', 'a'] }));
-  assert.ok(listKey('scope', filter).includes('019-or-quantity'));
+  assert.ok(listKey('scope', filter).includes('032-product-links'));
 });
 
 test('category memory cannot override an explicit category or reuse a deleted one', () => {

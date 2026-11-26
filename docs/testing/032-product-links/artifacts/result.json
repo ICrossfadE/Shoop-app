@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "layouts": 18,
+  "create": true,
+  "validation": true,
+  "edit": true,
+  "reload": true,
+  "clear": true,
+  "overlay": true,
+  "controls": true,
+  "newTab": true
+}

@@ -1230,7 +1230,8 @@ details[open] > summary > .accordion-chevron,
 :root[data-theme] {
   --line: color-mix(in srgb, var(--foreground) 18%, var(--surface));
   --divider: color-mix(in srgb, var(--foreground) 9%, var(--surface));
-  --panel-shadow: 0 6px 28px color-mix(in srgb, var(--foreground) 5%, transparent);
+  --panel-shadow: 0 6px 28px
+    color-mix(in srgb, var(--foreground) 5%, transparent);
   --saving: #176b3a;
   --saving-surface: #edf8f0;
   --overrun-surface: #fff1ef;
@@ -1282,10 +1283,35 @@ details[open] > summary > .accordion-chevron,
   border-radius: 18px;
   padding: 12px;
   /* Subtle dark tint preserves the surface color across themes. */
-  background: color-mix(in srgb, color-mix(in srgb, var(--background) 65%, var(--surface)) 97%, black);
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--background) 65%, var(--surface)) 97%,
+    black
+  );
 }
 .product-cards {
   gap: 8px;
+}
+/* Isolate the stretched web link while preserving completion/menu controls above it. */
+.product-row.compact-product.product-with-link {
+  position: relative;
+  isolation: isolate;
+  /* Override the legacy last-child bottom reset with a continuous rounded border. */
+  border: 2px solid var(--accent);
+}
+.product-card-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+.product-with-link .compact-actions {
+  position: relative;
+  z-index: 2;
+}
+.product-card-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 .category-panel {
   padding: 8px;

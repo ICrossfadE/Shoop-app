@@ -29,8 +29,8 @@ export type Database = {
       categories: { Row: Category; Insert: Pick<Category, 'workspace_id' | 'name'>; Update: Pick<Category, 'name'>; Relationships: [] };
       products: {
         Row: Product;
-        Insert: Pick<Product, 'workspace_id' | 'name' | 'price' | 'category_id'> & Partial<Pick<Product, 'description'>>;
-        Update: Partial<Pick<Product, 'name' | 'description' | 'price' | 'status' | 'category_id'>>;
+        Insert: Pick<Product, 'workspace_id' | 'name' | 'price' | 'category_id'> & Partial<Pick<Product, 'description' | 'product_url'>>;
+        Update: Partial<Pick<Product, 'name' | 'description' | 'product_url' | 'price' | 'status' | 'category_id'>>;
         Relationships: [];
       };
       profiles: { Row: Profile; Insert: Profile; Update: Partial<Pick<Profile, 'display_name' | 'theme'>>; Relationships: [] };
@@ -39,6 +39,7 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      shopik_health: { Args: Record<string, never>; Returns: boolean };
       create_workspace_invite: { Args: {p_workspace_id:string;p_operation_id:string;p_token_hash:string}; Returns:import('../invites').InviteCreateResult };
       list_workspace_invites: { Args:{p_workspace_id:string};Returns:import('../invites').InviteListResult };
       revoke_workspace_invite: { Args:{p_invite_id:string};Returns:{status:'ok';invite:import('../invites').InviteSummary}|{status:'invalid'|'limited'} };

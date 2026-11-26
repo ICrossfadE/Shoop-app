@@ -1,6 +1,7 @@
 "use client";
 import { IconCheck, IconDotsVertical } from "@tabler/icons-react";
 import { productTotal, formatMoney } from "@/lib/money";
+import { parseProductUrl } from "@/lib/products";
 import AnimatedNumber from "./AnimatedNumber";
 
 import type { TaggedProduct } from "@/lib/tags";
@@ -18,7 +19,7 @@ type Props = {
   onStatus: () => void;
   onDelete: () => void;
   expense?: boolean;
-  priceTone?: 'saving' | 'overrun' | 'neutral';
+  priceTone?: "saving" | "overrun" | "neutral";
 };
 
 // Present one persisted product and its explicit edit, completion and delete actions.
@@ -31,9 +32,10 @@ export default function OrderCard({
   onStatus,
   onDelete,
   expense = false,
-  priceTone = 'neutral',
+  priceTone = "neutral",
 }: Props) {
   const completed = product.status === "completed";
+  const productUrl = parseProductUrl(product.product_url);
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -91,7 +93,7 @@ export default function OrderCard({
   }, [open]);
   return (
     <article
-      className={`product-row compact-product ${expense ? "expense-row" : ""}`}
+      className={`product-row compact-product ${expense ? "expense-row" : ""} ${productUrl ? "product-with-link" : ""}`}
       aria-busy={pending}
       onPointerDown={(event) => {
         held.current = false;
@@ -100,7 +102,8 @@ export default function OrderCard({
           pending ||
           event.button !== 0 ||
           !event.isPrimary ||
-          (event.target as HTMLElement).closest("button")
+          // Native links keep their browser long-press and context-menu behavior.
+          (event.target as HTMLElement).closest("button, a")
         )
           return;
         origin.current = { x: event.clientX, y: event.clientY };
@@ -123,7 +126,7 @@ export default function OrderCard({
       onPointerCancel={cancelHold}
       onPointerLeave={cancelHold}
       onContextMenu={(event) => {
-        if (canManage) {
+        if (canManage && !(event.target as HTMLElement).closest("a")) {
           event.preventDefault();
           cancelHold();
           setOpen(true);
@@ -139,6 +142,16 @@ export default function OrderCard({
         event.stopPropagation();
       }}
     >
+      {/* Cover the whole card with a native link; action buttons remain above it. */}
+      {productUrl && (
+        <a
+          className="product-card-link"
+          href={productUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Відкрити товар «${product.name}» у новій вкладці`}
+        />
+      )}
       {/* Show the optional description in every product card without reserving an empty row. */}
       <div className="compact-details">
         <h3 className="font-semibold">{product.name}</h3>
@@ -177,9 +190,9 @@ export default function OrderCard({
       {/* Wrapping actions preserve usable buttons on mobile. */}
       <div className="product-end compact-end">
         <div className="product-amount">
-        <p className="product-price" data-tone={priceTone}>
-          <AnimatedNumber value={productTotal(product)} />{" "}
-        </p>
+          <p className="product-price" data-tone={priceTone}>
+            <AnimatedNumber value={productTotal(product)} />{" "}
+          </p>
         </div>
         <div className="compact-actions">
           {!completed && (

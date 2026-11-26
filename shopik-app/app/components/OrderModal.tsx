@@ -13,7 +13,7 @@ import { lastCategoryKey } from '@/lib/shopping';
 import { localStore } from '@/lib/local-store';
 import TagBadge from './TagBadge';
 
-type LocalDraft = { name: string; description: string; price: string; quantity?: string; categoryId: string; tagIds: string[]; operationId: string; ambiguous: boolean };
+type LocalDraft = { name: string; description: string; productUrl?: string; price: string; quantity?: string; categoryId: string; tagIds: string[]; operationId: string; ambiguous: boolean };
 
 type Props = { scope: string; temporaryId: string; userId: string; workspaceId: string; product: TaggedProduct | null; categories: Category[]; tags: Tag[]; selectedCategory: string; onClose: () => void; onSaved: () => void };
 
@@ -23,9 +23,11 @@ export default function OrderModal({ scope, temporaryId, userId, workspaceId, pr
   const dialog = useRef<HTMLDialogElement>(null);
   const submitting = useRef(false);
   const operationId = useRef(crypto.randomUUID());
+  const legacyRetry = useRef(false);
   const [ambiguous, setAmbiguous] = useState(false);
   const [name, setName] = useState(product?.name ?? '');
   const [description, setDescription] = useState(product?.description ?? '');
+  const [productUrl, setProductUrl] = useState(product?.product_url ?? '');
   const [price, setPrice] = useState(product ? String(product.price) : '');
   const [quantity, setQuantity] = useState(product ? String(product.quantity ?? 1) : '');
   const [availableTags, setAvailableTags] = useState(tags);
@@ -57,13 +59,16 @@ export default function OrderModal({ scope, temporaryId, userId, workspaceId, pr
   }, [userId, draftKey]);
   useEffect(() => {
     if (!storageReady || recovered || listCache.owner !== userId) return;
-    void localStore.write(userId, draftKey, { name, description, price, quantity, categoryId, tagIds, operationId: operationId.current, ambiguous } satisfies LocalDraft);
-  }, [storageReady, recovered, userId, draftKey, name, description, price, quantity, categoryId, tagIds, ambiguous]);
+    void localStore.write(userId, draftKey, { name, description, ...(legacyRetry.current ? {} : { productUrl }), price, quantity, categoryId, tagIds, operationId: operationId.current, ambiguous } satisfies LocalDraft);
+  }, [storageReady, recovered, userId, draftKey, name, description, productUrl, price, quantity, categoryId, tagIds, ambiguous]);
   // Explicit cancellation discards the local draft; closing the tab keeps it.
   function dismiss() { void localStore.remove(draftKey); onClose(); }
   function restore() {
     if (!recovered) return;
+    // A retry started before this field existed must retain its original receipt hash.
+    legacyRetry.current = recovered.ambiguous && recovered.productUrl === undefined;
     setName(recovered.name); setDescription(recovered.description); setPrice(recovered.price); setQuantity(recovered.quantity ?? '');
+    setProductUrl(recovered.productUrl ?? '');
     setCategoryId(recovered.categoryId); setTagIds(recovered.tagIds);
     operationId.current = recovered.operationId; setAmbiguous(recovered.ambiguous); setRecovered(null);
   }
@@ -90,7 +95,7 @@ export default function OrderModal({ scope, temporaryId, userId, workspaceId, pr
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting.current || !canEdit || tagBusy.current || tagAmbiguous) return;
-    const input = { name, description, price, quantity, category_id: categoryId, tag_ids: tagIds };
+    const input = { name, description, ...(legacyRetry.current ? {} : { product_url: productUrl }), price, quantity, category_id: categoryId, tag_ids: tagIds };
     const validation = validateProduct(input);
     setError('');
     if (!validation.ok) { setFields(validation.fields); return; }
@@ -101,14 +106,14 @@ export default function OrderModal({ scope, temporaryId, userId, workspaceId, pr
     submitting.current = true;
     setPending(true);
     // Persist the retry identity before sending: a lost response must reuse the same payload.
-    await localStore.write(userId, draftKey, { name, description, price, quantity, categoryId, tagIds, operationId: operationId.current, ambiguous: true } satisfies LocalDraft);
+    await localStore.write(userId, draftKey, { name, description, ...(legacyRetry.current ? {} : { productUrl }), price, quantity, categoryId, tagIds, operationId: operationId.current, ambiguous: true } satisfies LocalDraft);
     let saved = false;
     try {
       const result = await saveProduct(workspaceId, product?.id ?? null, input, operationId.current);
       if (listCache.owner !== userId || !listCache.overlays.has(operationId.current)) return;
       if (discardDeniedAccess(result)) return;
       listCache.finish(operationId.current, result.ok ? result.data : undefined);
-      if (!result.ok) { setError(result.error); setFields(result.fields ?? {}); setAmbiguous(!!result.ambiguous); if (!result.ambiguous) operationId.current = crypto.randomUUID(); }
+      if (!result.ok) { setError(result.error); setFields(result.fields ?? {}); setAmbiguous(!!result.ambiguous); if (!result.ambiguous) { operationId.current = crypto.randomUUID(); legacyRetry.current = false; } }
       else { saved = true; if (!product) await localStore.write(userId, lastCategoryKey(userId, workspaceId), categoryId); }
     } catch {
       listCache.finish(operationId.current); setAmbiguous(true);
@@ -169,6 +174,12 @@ export default function OrderModal({ scope, temporaryId, userId, workspaceId, pr
             <label htmlFor="product-description" className="block font-medium">Опис (необов’язково)</label>
             <textarea id="product-description" name="description" rows={2} maxLength={2000} value={description} onChange={(event) => setDescription(event.target.value)} aria-invalid={!!fields.description} aria-describedby={fields.description ? 'description-error' : undefined} className="mt-1 w-full rounded border border-line px-3 py-2" />
             {fields.description && <p id="description-error" className="mt-1 text-sm text-danger">{fields.description}</p>}
+          </div>
+          {/* Optional web link is retained in drafts and shared by create/edit. */}
+          <div>
+            <label htmlFor="product-url" className="block font-medium">Посилання на товар (необов’язково)</label>
+            <input id="product-url" name="product_url" type="url" inputMode="url" maxLength={2048} autoCapitalize="none" spellCheck={false} placeholder="https://example.com/product" value={productUrl} onChange={(event) => setProductUrl(event.target.value)} aria-invalid={!!fields.product_url} aria-describedby={fields.product_url ? 'product-url-error' : undefined} className="mt-1 w-full rounded border border-line px-3 py-2" />
+            {fields.product_url && <p id="product-url-error" className="mt-1 text-sm text-danger">{fields.product_url}</p>}
           </div>
           <div>
             <label htmlFor="product-price" className="block font-medium">Ціна за штуку, грн</label>

@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test tests/*.test.ts",
     "test:smoke": "node scripts/check-auth.mts",
-    "test:supabase": "node scripts/check-supabase.mts"
+    "test:supabase": "node scripts/check-supabase.mts",
+    "test:database-health": "node scripts/check-database-health.mts --local"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

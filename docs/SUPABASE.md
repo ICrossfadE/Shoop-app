@@ -1,3 +1,27 @@
+## Посилання на товари та перевірка доступності — 26.11.2026
+
+Після застосованих міграцій 001–016 виконати **лише нові**, у такому порядку:
+
+1. `supabase/migrations/202611260017_product_links.sql` — опціональна колонка `products.product_url`, перевірка HTTP/HTTPS, збереження через чинну ідемпотентну операцію. Старі рядки отримують NULL; старі RPC/клієнти зберігають наявний URL при редагуванні інших полів.
+2. `supabase/migrations/202611260018_database_health.sql` — RPC `shopik_health`, що повертає лише boolean доступності таблиці. Виконується з правами викликача, не читає рядків товарів і не змінює RLS.
+
+Спочатку перевірити на тестовій копії: `supabase/tests/product_links.sql` і `supabase/tests/database_health.sql` (обидва з ROLLBACK). Потім застосувати міграції до цільового проєкту та розгорнути нову збірку вебу. Hosted БД у цій зміні автоматично не оновлюється. SHA256 ID та Google/Supabase Auth збережені.
+
+### Що робити з автоматичною паузою Free
+
+[Supabase](https://supabase.com/docs/guides/platform/free-project-pausing) оцінює активність БД за попередні 7 днів: зазвичай достатньо кількох запитів щодня. Підготовлена зовнішня перевірка `.github/workflows/supabase-health.yml` викликає реальний read-only RPC чотири рази на добу: 02:23, 08:23, 14:23, 20:23 UTC. Вона працює без відкритої вкладки Shopik, не створює фейкових товарів і не потребує service_role, PAT чи встановлення npm-пакетів у CI. Повернення Auth/статичної сторінки не використовується як доказ роботи БД.
+
+У GitHub репозиторію → Settings → Secrets and variables → Actions створити repository secrets:
+
+- `SUPABASE_URL` — значення `NEXT_PUBLIC_SUPABASE_URL`.
+- `SUPABASE_PUBLISHABLE_KEY` — значення публічного publishable key; для старого проєкту можна використати публічний anon key. Не використовувати service_role/secret key.
+
+Workflow має потрапити до default branch, Actions мають бути ввімкнені. Після міграції 018 запустити Actions → Supabase database health → Run workflow; очікується `PASS: Supabase database is available`. У разі помилки job завершується невдало; увімкнути GitHub Actions notifications у своєму GitHub-профілі. Локальна ручна перевірка з `.env.local`: `cd shopik-app`, потім `npm run test:database-health`.
+
+Це best-effort підтримка активності й перевірка доступності, **не гарантія від паузи**: гарантію від автоматичного pausing Supabase дає платний план. Ліміт **2 активні Free-проєкти** не змінюється. Уже призупинений проєкт спершу відновити через Dashboard → Resume. Сам Supabase Cron не є зовнішнім контролером і не допоможе після паузи.
+
+[GitHub schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) може затримуватися; у публічному репозиторії розклад вимикається після 60 днів без активності репозиторію. У такому разі відновити workflow або запускати цей самий TypeScript-скрипт зовнішнім планувальником з Node.js 24 і двома env-змінними. Фіктивні коміти не створюються.
+
 ## Виправлення відсутньої таблиці повторів — міграція 016
 
 Якщо тест 019 або correct_expense_price повертає 42P01 для shopik_private.expense_price_receipts, функція з 015 уже існує, але її залежність із 013 відсутня. Для цього стану додано окремий файл supabase/migrations/202611030016_expense_price_receipts_repair.sql. Застосувати його повністю після 015, потім повторити весь supabase/tests/shopping_workflow.sql. Якщо попередній запит залишив відкриту помилкову транзакцію, спершу окремо виконати ROLLBACK.
