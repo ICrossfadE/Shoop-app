@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { categoryName } from '../lib/categories.ts';
+import { categoryAppearance, categoryName } from '../lib/categories.ts';
 import { currentKyivMonth, isExpenseMonth } from '../lib/expenses.ts';
 import { validateProduct } from '../lib/products.ts';
 
@@ -9,6 +9,15 @@ test('category names are trimmed, bounded and required', () => {
   assert.equal(categoryName(' Їжа '), 'Їжа');
   for (const value of ['', ' ', null, 123, 'а'.repeat(121)]) assert.equal(categoryName(value), null);
   assert.equal(categoryName('🍎'.repeat(120)), '🍎'.repeat(120));
+});
+
+// Validate appearance at the same boundary used by the server action.
+test('category appearance accepts hex colors and only curated icons', () => {
+  assert.deepEqual(categoryAppearance({ color: '#4c9c7b', icon: 'basket' }), { color: '#4C9C7B', icon: 'basket' });
+  assert.deepEqual(categoryAppearance({ color: null, icon: null }), { color: null, icon: null });
+  assert.equal(categoryAppearance({ color: 'red', icon: 'basket' }), null);
+  assert.equal(categoryAppearance({ color: '#123456', icon: 'unknown' }), null);
+  assert.equal(categoryAppearance({ color: '#123456' }), null);
 });
 
 test('products require an explicit category identifier', () => {

@@ -103,14 +103,7 @@ export default function WorkspaceSwitcher({
     });
   }
   return (
-    <section
-      id="workspaces"
-      aria-labelledby="workspaces-title"
-      className="settings-wide space-y-4 rounded-lg bg-surface p-5 shadow-sm"
-    >
-      <h2 id="workspaces-title" className="text-lg font-semibold">
-        Робочі простори
-      </h2>
+    <div className="settings-workspaces space-y-4">
       {unresolved && (
         <p role="alert" className="text-danger">
           Спочатку перевірте результат незавершеної покупки через «Повторити
@@ -134,7 +127,7 @@ export default function WorkspaceSwitcher({
         {options.map((option) => (
           <li
             key={option.id}
-            className="flex min-w-0 flex-col items-start gap-3 rounded border p-3 sm:flex-row sm:items-center"
+            className="workspace-option flex min-w-0 flex-col items-start gap-3 rounded border p-3 sm:flex-row sm:items-center"
           >
             <div className="w-full min-w-0 break-words sm:flex-1">
               <p className="font-semibold">{option.name}</p>
@@ -203,6 +196,6 @@ export default function WorkspaceSwitcher({
         </summary>
         <JoinWorkspace />
       </details>
-    </section>
+    </div>
   );
 }

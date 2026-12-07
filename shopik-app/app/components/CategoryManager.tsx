@@ -10,9 +10,14 @@ import {
 } from "react";
 import { saveCategory, deleteCategory } from "@/app/categories/actions";
 import { listCache, discardDeniedAccess } from "@/lib/use-list";
-import type { Category } from "@/lib/categories";
+import type { Category, CategoryAppearance } from "@/lib/categories";
+import CategoryVisual, { categoryVisual } from "./CategoryVisual";
+import CategoryIconPicker from "./CategoryIconPicker";
+import ColorControl from "./ColorControl";
 
-// Inline create/rename controls preserve input on error; FK protects nonempty deletion.
+const newAppearance = { color: "#4C9C7B", icon: "basket" } satisfies CategoryAppearance;
+
+// Inline create/edit controls preserve input on error; FK protects nonempty deletion.
 export default function CategoryManager({
   workspaceId,
   userId,
@@ -27,6 +32,7 @@ export default function CategoryManager({
   createOnly?: boolean;
 }) {
   const inputId = useId();
+  const nameInput = useRef<HTMLInputElement>(null);
   const [visible, updateVisible] = useOptimistic(
     categories,
     (previous: Category[], change: { id: string; category?: Category }) =>
@@ -39,15 +45,33 @@ export default function CategoryManager({
   const [ambiguous, setAmbiguous] = useState(false);
   const deleteKeys = useRef(new Map<string, string>());
   const [name, setName] = useState("");
+  const [appearance, setAppearance] = useState<CategoryAppearance>(newAppearance);
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [pending, startTransition] = useTransition();
+  const formBusy = busy.includes(editing ?? "new");
+  const visual = categoryVisual({ id: editing ?? "", ...appearance });
 
-  // Save names only; database owns identity and Workspace restrictions.
+  // Reset fields whenever the form leaves edit mode.
+  function resetForm() {
+    setName("");
+    setEditing(null);
+    setAppearance(newAppearance);
+  }
+
+  // Save name, color and icon in the same retryable operation.
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy.includes(editing ?? "new")) return;
+    if (formBusy) return;
+    // Read the native picker's final value, even if its last event hasn't rendered yet.
+    // A disabled picker on retry is omitted from FormData, so reuse the captured state.
+    const nativeColor = new FormData(event.currentTarget).get("color");
+    const pickedColor = typeof nativeColor === "string" ? nativeColor.toUpperCase() : null;
+    const submittedAppearance = pickedColor && pickedColor !== visual.color.toUpperCase()
+      ? { ...appearance, color: pickedColor }
+      : appearance;
+    setAppearance(submittedAppearance);
     setError("");
     setNotice("");
     const id = editing ?? formKey.current;
@@ -65,6 +89,7 @@ export default function CategoryManager({
             updated_at: new Date().toISOString(),
           }),
           name: name.trim(),
+          ...submittedAppearance,
         },
       });
       try {
@@ -73,6 +98,7 @@ export default function CategoryManager({
           editing,
           name,
           formKey.current,
+          submittedAppearance,
         );
         if (discardDeniedAccess(result)) return;
         if (!result.ok) {
@@ -84,8 +110,7 @@ export default function CategoryManager({
           listCache.invalidate();
           formKey.current = crypto.randomUUID();
           setAmbiguous(false);
-          setName("");
-          setEditing(null);
+          resetForm();
           setNotice("Категорію збережено.");
         }
       } catch {
@@ -123,10 +148,7 @@ export default function CategoryManager({
           onChange?.(result.data);
           listCache.invalidate();
           deleteKeys.current.delete(category.id);
-          if (editing === category.id) {
-            setName("");
-            setEditing(null);
-          }
+          if (editing === category.id) resetForm();
           setNotice("Категорію видалено.");
         }
       } catch {
@@ -139,39 +161,44 @@ export default function CategoryManager({
 
   return (
     <div className="category-manager" data-locked={pending || ambiguous}>
-      {/* Category creation and rename form. */}
+      {/* Category creation and editing share the same appearance fields. */}
       <form onSubmit={submit} className="my-4 space-y-2">
-        <label htmlFor={inputId} className="block">
-          {editing ? "Нова назва категорії" : "Назва нової категорії"}
-        </label>
-        <input
-          id={inputId}
-          required
-          maxLength={120}
-          value={name}
-          disabled={busy.includes(editing ?? "new") || ambiguous}
-          onChange={(event) => setName(event.target.value)}
-          className="w-full rounded border border-line px-3 py-2"
-        />
+        <fieldset disabled={formBusy || ambiguous} className="space-y-2">
+          <div>
+            <label htmlFor={inputId} className="block font-medium">
+              {editing ? "Назва категорії" : "Назва нової категорії"}
+            </label>
+            <input
+              id={inputId}
+              ref={nameInput}
+              required
+              maxLength={120}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              className="mt-1 w-full rounded border border-line px-3 py-2"
+            />
+          </div>
+          <div className="category-appearance-fields">
+            <ColorControl color={visual.color.toUpperCase()} onChange={(color) => setAppearance((previous) => ({ ...previous, color }))} />
+            <CategoryIconPicker icon={visual.icon} onChange={(icon) => setAppearance((previous) => ({ ...previous, icon }))} />
+          </div>
+        </fieldset>
         <div className="flex flex-wrap gap-2">
           <button
-            disabled={busy.includes(editing ?? "new")}
+            disabled={formBusy}
             className="rounded button-primary px-3 py-2 disabled:opacity-50 w-full sm:w-auto"
           >
             {pending
               ? "Збереження…"
               : editing
-                ? "Перейменувати"
+                ? "Зберегти зміни"
                 : "Створити категорію"}
           </button>
           {editing && (
             <button
               type="button"
               disabled={pending || ambiguous}
-              onClick={() => {
-                setEditing(null);
-                setName("");
-              }}
+              onClick={resetForm}
               className="rounded border px-3 py-2"
             >
               Скасувати
@@ -193,39 +220,35 @@ export default function CategoryManager({
           {visible.map((category) => (
             <li
               key={category.id}
-              className="flex flex-wrap items-center gap-2 border-t pt-3"
+              className="managed-category flex flex-wrap items-center gap-2"
+              style={{ "--category-color": categoryVisual(category).color } as React.CSSProperties}
             >
+              <CategoryVisual category={category} />
               <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
                 {category.name}
               </span>
-              {category.created_by === userId && (
-                <button
-                  disabled={
-                    busy.includes(category.id) ||
-                    ambiguous ||
-                    busy.includes(editing ?? "new")
-                  }
-                  onClick={() => {
-                    formKey.current = crypto.randomUUID();
-                    setEditing(category.id);
-                    setName(category.name);
-                    setError("");
-                    setNotice("");
-                  }}
-                  className="rounded border px-2 py-1"
-                >
-                  Редагувати
-                </button>
-              )}
-              {category.created_by === userId && (
-                <button
-                  disabled={busy.includes(category.id)}
-                  onClick={() => remove(category)}
-                  className="rounded border border-danger px-2 py-1 text-danger"
-                >
-                  Видалити
-                </button>
-              )}
+              <button
+                disabled={busy.includes(category.id) || ambiguous || formBusy}
+                onClick={() => {
+                  formKey.current = crypto.randomUUID();
+                  setEditing(category.id);
+                  setName(category.name);
+                  setAppearance({ color: category.color ?? null, icon: category.icon ?? null });
+                  setError("");
+                  setNotice("");
+                  nameInput.current?.focus();
+                }}
+                className="rounded border px-2 py-1"
+              >
+                Редагувати
+              </button>
+              <button
+                disabled={busy.includes(category.id) || ambiguous || formBusy}
+                onClick={() => remove(category)}
+                className="rounded border border-danger px-2 py-1 text-danger"
+              >
+                Видалити
+              </button>
             </li>
           ))}
         </ul>

@@ -1,5 +1,5 @@
 "use client";
-import { IconChevronDown } from "@tabler/icons-react";
+import { IconAdjustmentsHorizontal, IconChevronDown } from "@tabler/icons-react";
 import { useSearchParams } from "next/navigation";
 import { navigateList } from "@/lib/use-list";
 import TagBadge from "./TagBadge";
@@ -34,17 +34,16 @@ export default function TagFilter({
     <details className="filter-accordion compact-filter">
       {/* Active selections remain visible when the filter controls are collapsed. */}
       <summary className="icon-summary">
+        <span className="filter-icon"><IconAdjustmentsHorizontal size={20} aria-hidden="true" /></span>
+        <span className="filter-label">
+          <strong>Фільтри</strong>
+          <small>Тегів: {selected.length}{categoryCount !== undefined ? " · категорій для суми: " + categoryCount : ""}</small>
+        </span>
         <IconChevronDown
           size={20}
           className="accordion-chevron"
           aria-hidden="true"
         />
-        <span>
-          Фільтри · тегів: {selected.length}
-          {categoryCount !== undefined
-            ? " · категорій для суми: " + categoryCount
-            : ""}
-        </span>
       </summary>
       <div className="filter-panel" style={{ borderRadius: "12px" }}>
         <div className="filter-caption">

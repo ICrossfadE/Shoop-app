@@ -42,6 +42,19 @@ export async function checkPolish({db, owner, wid, cid, uid, pageFor, output, er
   assert.equal(await unknown.locator('.product-price').getAttribute('data-tone'), 'neutral');
   assert.match((await unknown.textContent())!, /Немає даних/);
 
+  // Open the current month's card and verify that its direct URL restores the same comparisons.
+  await owner.locator('.plan-actual-link').click();
+  const monthly = owner.getByRole('heading', {name: 'План і факт', exact: true});
+  await monthly.waitFor();
+  const breakdown = owner.locator('.plan-purchases');
+  await breakdown.getByRole('heading', {name: 'Без плану 031', exact: true}).waitFor();
+  assert.match((await owner.locator('.expense-detail .savings-summary').textContent())!, /Порівняно 2 із 3/);
+  await owner.reload();
+  await monthly.waitFor();
+  await breakdown.getByRole('heading', {name: 'Покупка 031', exact: true}).waitFor();
+  await owner.getByRole('link', {name: 'До витрат', exact: true}).click();
+  await row.waitFor();
+
   // A temporary membership backend error must not clear data or send users to login.
   setMembershipFailure(true);
   const transientStatuses = await owner.evaluate(async workspace => {

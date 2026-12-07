@@ -1,5 +1,5 @@
 'use client';
-import { IconX } from '@tabler/icons-react';
+import { IconPlus, IconX } from '@tabler/icons-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { WorkspaceBoot } from '@/lib/workspace-boot';
 import type { MutationData } from '@/lib/list-model';
@@ -11,7 +11,7 @@ import CategoryManager from './CategoryManager';
 import TagManager from '../tags/TagManager';
 
 // One viewport action opens the established forms for the active workspace.
-export default function CreateAction({ boot, onChange }: { boot: WorkspaceBoot; onChange: (change: MutationData) => void }) {
+export default function CreateAction({ boot, onChange, inline = false }: { boot: WorkspaceBoot; onChange: (change: MutationData) => void; inline?: boolean }) {
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -62,7 +62,9 @@ export default function CreateAction({ boot, onChange }: { boot: WorkspaceBoot; 
       <button onClick={() => choose('category')} disabled={boot.categoriesError}>Створити категорію</button>
       {!boot.categories.length && <p className="text-xs text-muted">Спочатку створіть категорію</p>}
     </div>
-    <button hidden={!!form || drafting} ref={button} popoverTarget="create-menu" className="create-fab" aria-label="Створити" onClick={() => { requestAnimationFrame(() => menu.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()); }}>+</button>
+    <button hidden={!!form || drafting} ref={button} popoverTarget="create-menu" className={inline ? "create-fab create-inline" : "create-fab"} aria-label={inline ? undefined : "Створити"} onClick={() => { requestAnimationFrame(() => menu.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()); }}>
+      <IconPlus size={21} aria-hidden="true" />{inline && <span>Додати товар</span>}
+    </button>
     {form && <dialog ref={dialog} className="product-dialog create-dialog" aria-labelledby="create-title" onCancel={event => { event.preventDefault(); close(); }}>
       <div className="list-heading"><h2 id="create-title">{form === 'tag' ? 'Створити тег' : 'Створити категорію'}</h2><button className="icon-action" aria-label="Закрити форму" onClick={close}><IconX size={20} aria-hidden="true" /></button></div>
       {form === 'tag' ? <TagManager createOnly workspaceId={boot.workspace.workspace_id} tags={boot.tags} onChange={onChange} /> : <CategoryManager createOnly workspaceId={boot.workspace.workspace_id} userId={boot.userId} categories={boot.categories} onChange={onChange} />}

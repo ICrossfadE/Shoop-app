@@ -16,7 +16,9 @@ import CreateAction from "./CreateAction";
 export default function WorkspaceApp({ boot }: { boot: WorkspaceBoot }) {
   const pathname = usePathname();
   const screen: Screen =
-    pathname === "/expenses"
+    pathname === "/expenses/plan-actual"
+      ? "plan-actual"
+      : pathname === "/expenses"
       ? "expenses"
       : pathname === "/settings"
         ? "settings"
@@ -194,7 +196,7 @@ export default function WorkspaceApp({ boot }: { boot: WorkspaceBoot }) {
     return () => window.removeEventListener("shopik-catalog-changed", update);
   }, [scope, boot.userId, changed]);
   return (
-    <div className="flex flex-1 flex-col bg-page text-foreground">
+    <div className="shopik-shell flex flex-1 flex-col bg-page text-foreground">
       <AppHeader
         account={boot.account}
         page={screen}
@@ -235,9 +237,13 @@ export default function WorkspaceApp({ boot }: { boot: WorkspaceBoot }) {
               ? "Не вдалося завантажити довідники."
               : null
           }
+          createAction={<CreateAction key={boot.workspace.workspace_id} boot={metadata} onChange={changed} inline />}
         />
-      ) : screen === "expenses" ? (
+      ) : screen === "expenses" || screen === "plan-actual" ? (
         <ExpenseList
+          key={screen}
+          categories={metadata.categories}
+          detail={screen === "plan-actual"}
           membershipVersion={boot.membershipVersion}
           userId={boot.userId}
           workspace={boot.workspace}
@@ -258,7 +264,7 @@ export default function WorkspaceApp({ boot }: { boot: WorkspaceBoot }) {
           loadError={metadata.tagsError}
         />
       ) : null}
-      {screen !== "settings" && (
+      {screen === "expenses" && (
         <CreateAction
           key={boot.workspace.workspace_id}
           boot={metadata}

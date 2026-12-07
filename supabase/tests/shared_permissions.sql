@@ -27,6 +27,7 @@ select * from public.ensure_personal_workspace();
 select set_config('test.w1',(select workspace_id::text from public.workspace_members where user_id=auth.uid()),true);
 select set_config('test.c1',(select id::text from public.categories limit 1),true);
 select set_config('test.owner_product',public.save_product_tags(current_setting('test.w1')::uuid,null,'Owner purchase','',11,current_setting('test.c1')::uuid,'{}'),true);
+insert into public.categories(workspace_id,name) values(current_setting('test.w1')::uuid,'Owner empty');
 reset role;
 insert into public.workspace_members(workspace_id,user_id,role) values
 (current_setting('test.w1')::uuid,'01100000-0000-4000-8000-000000000002','member'),
@@ -44,12 +45,23 @@ select set_config('test.target_active',public.save_product_tags(current_setting(
 select set_config('test.target_personal',public.save_product_tags(current_setting('test.w2')::uuid,null,'Keep personal','',30,(select id from public.categories where workspace_id=current_setting('test.w2')::uuid limit 1),'{}'),true);
 select set_config('test.operation',gen_random_uuid()::text,true);
 select public.apply_operation(current_setting('test.w1')::uuid,current_setting('test.operation')::uuid,'complete_product',jsonb_build_object('id',current_setting('test.target_completed')));
--- Shared completion is permitted, but editing another author's fields/tags is not.
+-- Members can manage categories across authors while retaining ownership of records.
 update public.products set status='completed' where id=current_setting('test.owner_product');
 do $$ declare wid uuid:=current_setting('test.w1')::uuid; begin
   if not pg_temp.blocked(format('update public.products set price=999 where id=%L',current_setting('test.owner_product'))) then raise exception 'Foreign price edit accepted'; end if;
   if not pg_temp.allowed(format('delete from public.products where id=%L',current_setting('test.owner_product'))) then raise exception 'Shared deletion denied'; end if;
-  if not pg_temp.blocked(format('update public.categories set name=''Attack'' where id=%L',current_setting('test.c1'))) then raise exception 'Foreign category renamed'; end if;
+  perform public.apply_operation(wid,gen_random_uuid(),'save_category',jsonb_build_object(
+    'id',current_setting('test.c1'), 'name','Shared rename', 'color','#A3E635', 'icon','carrot'
+  ));
+  if not exists(select 1 from public.categories where id=current_setting('test.c1')::uuid
+    and name='Shared rename' and color='#A3E635' and icon='carrot'
+    and created_by='01100000-0000-4000-8000-000000000001') then
+    raise exception 'Shared category edit lost appearance or authorship';
+  end if;
+  perform public.apply_operation(wid,gen_random_uuid(),'delete_category',jsonb_build_object(
+    'id',(select id from public.categories where workspace_id=wid and name='Owner empty')
+  ));
+  if exists(select 1 from public.categories where workspace_id=wid and name='Owner empty') then raise exception 'Shared category not deleted'; end if;
   if not pg_temp.blocked(format('insert into public.product_tags(workspace_id,product_id,tag_id) values(%L,%L,%L)',wid,current_setting('test.owner_product'),current_setting('test.tag'))) then raise exception 'Foreign tags accepted'; end if;
   if not pg_temp.blocked(format('select public.remove_workspace_member(%L,%L,now())',wid,'01100000-0000-4000-8000-000000000003')) then raise exception 'Member evicted member'; end if;
 end; $$;
@@ -134,6 +146,7 @@ end; $$;
 select set_config('request.jwt.claims','{"sub":"01100000-0000-4000-8000-000000000004","role":"authenticated"}',true);
 do $$ begin
   if not pg_temp.blocked(format('select public.expense_month(%L,%L)',current_setting('test.w1'),current_setting('test.month'))) then raise exception 'Outsider read archive'; end if;
+  if not pg_temp.blocked(format('select public.apply_operation(%L,gen_random_uuid(),''delete_category'',jsonb_build_object(''id'',%L))',current_setting('test.w1'),current_setting('test.c1'))) then raise exception 'Outsider deleted category'; end if;
   if not pg_temp.blocked(format('select public.remove_workspace_member(%L,%L,now())',current_setting('test.w1'),'01100000-0000-4000-8000-000000000002')) then raise exception 'Outsider evicted'; end if;
 end; $$;
 set local role anon;

@@ -81,7 +81,7 @@ export async function checkWorkflow({ db, owner, wid, cid, homeId, uid, joinerId
   await create(owner, 'Дім', 'Серветки 019', '20', '2', 'Тег B 019');
   assert.equal(await owner.locator('.create-notice').count(), 0);
   await expectTotal(owner, 285);
-  await owner.getByRole('button', { name: 'Створити', exact: true }).click();
+  await owner.getByRole('button', { name: 'Додати товар', exact: true }).click();
   await owner.getByRole('button', { name: 'Створити продукт', exact: true }).click();
   assert.equal(await dialog.getByLabel('Категорія', { exact: true }).inputValue(), homeId);
   await dialog.getByRole('button', { name: 'Скасувати', exact: true }).click();
@@ -171,7 +171,7 @@ export async function checkWorkflow({ db, owner, wid, cid, homeId, uid, joinerId
   await expectSql('select count(*) n from public.products where workspace_id=$1 and name=$2', 0, [wid, 'Спільне редагування 019']);
 
   // Settings remove tags with confirmation while completed snapshots remain readable.
-  await member.goto(origin + '/settings');
+  await member.goto(origin + '/settings#tags');
   await member.getByRole('button', { name: 'Видалити тег Тег A 019', exact: true }).click();
   await member.getByRole('alertdialog', { name: 'Видалення тегу' }).getByRole('button', { name: 'Видалити тег', exact: true }).click();
   await expectSql('select count(*) n from public.tags where workspace_id=$1 and name=$2 and deleted_at is not null', 1, [wid, 'Тег A 019']);

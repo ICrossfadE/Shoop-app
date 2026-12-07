@@ -86,24 +86,22 @@ export async function checkProductLinks({ db, owner, wid, cid, output, errors }:
         const action = element.querySelector('button')!;
         const button = action.getBoundingClientRect();
         const hit = document.elementFromPoint(button.x + button.width / 2, button.y + button.height / 2);
-        const probe = document.createElement('span');
-        probe.style.color = 'var(--accent)'; element.append(probe);
-        const accent = getComputedStyle(probe).color; probe.remove();
         const style = getComputedStyle(element);
-        return { covered, buttonWorks: hit === action || action.contains(hit), accent, border: style.borderColor,
+        return { covered, buttonWorks: hit === action || action.contains(hit), border: style.borderColor,
           lastChild: element.matches(':last-child'),
           borderWidths: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
           borderStyles: [style.borderTopStyle, style.borderRightStyle, style.borderBottomStyle, style.borderLeftStyle],
-          fullArea: Math.abs(rect.width - linkRect.width) <= 2 && Math.abs(rect.height - linkRect.height) <= 2,
+          fullArea: Math.abs(rect.width - linkRect.width - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth)) <= 1
+            && Math.abs(rect.height - linkRect.height - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth)) <= 1,
           overflow: document.documentElement.scrollWidth > innerWidth + 1 };
       });
       assert.equal(state.covered, true, `${theme}/${width} link coverage`);
       assert.equal(state.buttonWorks, true, `${theme}/${width} actions covered`);
       assert.equal(state.fullArea, true);
-      assert.equal(state.border, state.accent);
+      assert.equal(state.border, 'rgba(0, 0, 0, 0.5)');
       // The legacy :last-child rule must never remove the bottom of a linked card.
       assert.equal(state.lastChild, true);
-      assert.deepEqual(state.borderWidths, ['1px','1px','1px','1px'], `${theme}/${width} full border`);
+      assert.deepEqual(state.borderWidths, ['2px','2px','2px','2px'], `${theme}/${width} full border`);
       assert.deepEqual(state.borderStyles, ['solid','solid','solid','solid']);
       assert.equal(state.overflow, false);
       layouts++;

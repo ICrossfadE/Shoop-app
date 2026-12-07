@@ -54,8 +54,10 @@ begin
   if exists(select 1 from public.expenses where product_id=pid) then raise exception 'Expense deletion failed'; end if;
   result := public.apply_operation(wid,'00000000-0000-4000-8000-000000000003','save_product',payload);
   if result->>'deleted'<>pid then raise exception 'Receipt resurrected deleted product'; end if;
-  result := public.apply_operation(wid,gen_random_uuid(),'save_category','{"id":null,"name":"New category"}');
+  result := public.apply_operation(wid,gen_random_uuid(),'save_category','{"id":null,"name":"New category","color":"#A3E635","icon":"carrot"}');
   if result->'category'->>'created_by'<>auth.uid()::text then raise exception 'Category author incorrect'; end if;
+  if not exists(select 1 from public.categories where id=(result->'category'->>'id')::uuid
+    and color='#A3E635' and icon='carrot') then raise exception 'Category appearance not persisted'; end if;
 end; $$;
 
 select set_config('request.jwt.claims','{"sub":"b8bc6ee0-9ddb-456a-8f41-637ec2718002","role":"authenticated"}',true);

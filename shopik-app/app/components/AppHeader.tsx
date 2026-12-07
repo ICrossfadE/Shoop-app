@@ -1,6 +1,8 @@
 import Link from "./ScreenLink";
 import type { Account } from "@/lib/identity";
 import Avatar from "./Avatar";
+import { IconHome, IconShoppingBag, IconWallet } from "@tabler/icons-react";
+import type { Screen } from "@/lib/workspace-boot";
 
 
 // One header gives every protected page the same visible Google account.
@@ -10,27 +12,27 @@ export default function AppHeader({
   workspace,
 }: {
   account: Account;
-  page: "products" | "expenses" | "settings";
+  page: Screen;
   workspace?: { workspace_id: string; workspace_name: string; member_role: 'owner' | 'member' };
 }) {
   return (
     <header className="app-header">
       <div className="header-inner">
         <Link href="/" className="brand">
-          Shopik
+          <span className="brand-mark"><IconShoppingBag size={23} aria-hidden="true" /></span>Shopik
         </Link>
         <nav aria-label="Основна навігація" className="flex flex-wrap gap-4">
           <Link
             href="/"
             aria-current={page === "products" ? "page" : undefined}
           >
-            Список покупок
+            <IconShoppingBag size={17} aria-hidden="true" />Список покупок
           </Link>
           <Link
             href="/expenses"
-            aria-current={page === "expenses" ? "page" : undefined}
+            aria-current={page === "expenses" || page === "plan-actual" ? "page" : undefined}
           >
-            Витрати
+            <IconWallet size={17} aria-hidden="true" />Витрати
           </Link>
         </nav>
         <div className="flex items-center gap-3">
@@ -39,7 +41,7 @@ export default function AppHeader({
             href="/settings"
             aria-label={`Налаштування акаунта: ${account.name}`}
             aria-current={page === "settings" ? "page" : undefined}
-            className="flex min-h-11 min-w-11 max-w-full items-center gap-3 rounded outline-offset-4"
+            className="profile-link flex min-h-11 min-w-11 max-w-full items-center gap-3 rounded"
           >
             <Avatar name={account.name} url={account.avatar_url} />
             <span
@@ -51,8 +53,8 @@ export default function AppHeader({
           </Link>
         </div>
       </div>
-      {/* Name, ownership and short ID distinguish spaces even with identical names. */}
-      {workspace && <p className="workspace-context"><strong>{workspace.workspace_name}</strong> · {workspace.member_role === 'owner' ? 'Мій простір' : 'Запрошений простір'}</p>}
+      {/* Workspace context stays visible on every protected screen. */}
+      {workspace && <p className="workspace-context"><IconHome size={16} aria-hidden="true" /><strong>{workspace.workspace_name}</strong><span>· {workspace.member_role === 'owner' ? 'Мій простір' : 'Запрошений простір'}</span></p>}
     </header>
   );
 }

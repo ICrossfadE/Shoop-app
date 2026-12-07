@@ -50,7 +50,7 @@ export async function checkMobile({db,owner,wid,cid,uid,joinerId,pageFor,session
   await food.locator('summary').click();
 
   // All three creation paths are reached from the same control, with live metadata.
-  const create = owner.getByRole('button', {name: 'Створити', exact: true});
+  const create = owner.getByRole('button', {name: 'Додати товар', exact: true});
   await create.click();
   await owner.getByRole('button', {name: 'Створити категорію', exact: true}).click();
   const dialog = owner.getByRole('dialog');
@@ -135,7 +135,7 @@ export async function checkMobile({db,owner,wid,cid,uid,joinerId,pageFor,session
   assert.equal(await owner.getByRole('button', {name: 'Дії: Чужа покупка'}).count(), 0);
   // A member sees their own correction control, but not another author's.
   const member = await pageFor(sessionFor(joinerId, 'Учасник'));
-  await member.goto(origin + '/settings');
+  await member.goto(origin + '/settings#workspaces');
   // Cookie selection is exercised by existing workspace regression tests; here use
   // the explicit workspace action via its visible switcher.
   const option = member.locator('#workspaces li').filter({hasText: 'Мій простір'}).filter({hasText: 'Учасник'});
@@ -147,14 +147,17 @@ export async function checkMobile({db,owner,wid,cid,uid,joinerId,pageFor,session
   const chosenTag = owner.getByRole('button', {name: 'Прибрати тег Мобільний тег'});
   assert.equal(await chosenTag.evaluate(element => getComputedStyle(element).boxShadow), 'none');
   await owner.keyboard.press('Shift+Tab'); await owner.keyboard.press('Tab');
-  assert.equal(await chosenTag.evaluate(element => element.matches(':focus-visible') && getComputedStyle(element).outlineStyle === 'dashed'), true);
+  assert.equal(await chosenTag.evaluate(element => {
+    const style = getComputedStyle(element);
+    return element.matches(':focus-visible') && style.outlineStyle === 'none' && style.filter !== 'none';
+  }), true);
   await owner.waitForFunction(() => document.querySelectorAll('.category-panel[aria-busy="false"]').length === 3 && document.querySelectorAll('.product-cards article').length === 0);
   assert.equal(await owner.locator('.category-sum').first().evaluate(element => element.textContent?.includes('0,00')), true);
   await owner.getByRole('button', {name: 'Скинути', exact: true}).click();
   await owner.getByRole('heading', {name: 'Delete me', exact: true}).waitFor();
 
   // Rename persists and updates the mounted header without a page reload.
-  await owner.goto(origin + '/settings');
+  await owner.goto(origin + '/settings#workspaces');
   const ownSpace = owner.locator('#workspaces li').filter({hasText: 'Поточний'});
   await ownSpace.getByRole('textbox').fill('Наша оселя');
   await ownSpace.getByRole('button', {name: 'Зберегти назву', exact: true}).click();
@@ -173,7 +176,15 @@ export async function checkMobile({db,owner,wid,cid,uid,joinerId,pageFor,session
         await owner.goto(origin + route);
         await owner.getByRole('heading', {name: route === '/' ? 'Список продуктів' : route === '/expenses' ? 'Витрати' : 'Налаштування акаунта', exact: true}).waitFor();
         await owner.waitForFunction(() => !document.querySelector('[aria-busy="true"]'));
-        if (route === '/settings') await owner.locator('#members li').first().waitFor();
+        if (route === '/settings') {
+          assert.equal(await owner.locator('.settings-grid').evaluate(element => getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length), 1);
+          await owner.locator('#members summary').click();
+          await owner.locator('#members li').first().waitFor();
+        }
+        if (route === '/') {
+          const add = await owner.locator('.category-add').first().boundingBox();
+          assert.ok(add && add.width === 44 && add.height === 44);
+        }
         assert.equal(await owner.locator('html').getAttribute('data-theme'), theme);
         assert.equal(await owner.locator('html').evaluate(element => element.scrollWidth > window.innerWidth), false, theme + '/' + width + route);
         assert.equal(await owner.locator('.create-fab').count(), route === '/settings' ? 0 : 1);

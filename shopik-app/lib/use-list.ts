@@ -53,5 +53,5 @@ export function useList(userId: string, workspaceId: string, filter: ListFilter,
   }, [scope, key, generation, router]);
   const entry = listCache.entry(scope, filter);
   const data = listCache.view(scope, filter) ?? (key === initialKey && revision === 0 ? initial : undefined);
-  return { scope, data, loading: entry?.loading ?? !data, error: entry?.error ?? '', pending: [...listCache.overlays.values()].filter((operation) => operation.scope === scope), retry: () => listCache.invalidate(scope) };
+  return { scope, data, generation, loading: entry?.loading ?? !data, error: entry?.error ?? '', pending: [...listCache.overlays.values()].filter((operation) => operation.scope === scope), retry: () => listCache.invalidate(scope) };
 }

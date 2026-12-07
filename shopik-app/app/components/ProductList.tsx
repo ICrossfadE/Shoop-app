@@ -1,6 +1,7 @@
 "use client";
-import { IconChevronDown } from "@tabler/icons-react";
+import { IconChevronDown, IconPlus, IconSquareCheck } from "@tabler/icons-react";
 import { useId, useState } from "react";
+import type { ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useList, listCache, navigateList } from "@/lib/use-list";
 import { readTagFilter, type Tag, type TaggedProduct } from "@/lib/tags";
@@ -14,6 +15,7 @@ import AnimatedNumber from "./AnimatedNumber";
 import DeleteProductDialog from "./DeleteProductDialog";
 import TagFilter from "./TagFilter";
 import WorkspaceAvatars from "./WorkspaceAvatars";
+import CategoryVisual, { categoryVisual } from "./CategoryVisual";
 
 type Props = {
   membershipVersion?: string;
@@ -31,6 +33,7 @@ type Props = {
   selectedCategory: string;
   tags: Tag[];
   selectedTags: string[];
+  createAction?: ReactNode;
 };
 type Query = ReturnType<typeof useList>;
 
@@ -54,27 +57,23 @@ function CategorySection({
       0,
     ) / 100;
   return (
-    <section className="category-accordion" data-category={category.id}>
-      <div className="flex items-center gap-2 pe-4">
+    <section className="category-accordion" data-category={category.id} data-open={open} style={{ "--category-color": categoryVisual(category).color } as React.CSSProperties}>
+      <div className="category-heading">
         <button
           className="category-toggle"
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen(!open)}
         >
-          <IconChevronDown
-            size={20}
-            className="accordion-chevron"
-            aria-hidden="true"
-          />
+          <CategoryVisual category={category} />
           <span className="category-name">{category.name}</span>
           <span className="category-sum">
             {ready ? <AnimatedNumber value={total} /> : "…"}
           </span>
+          <IconChevronDown size={16} className="accordion-chevron" aria-hidden="true" />
         </button>
         <button
-          // className="icon-action category-add"
-          className="font-bold w-6 h-6"
+          className="icon-action category-add"
           aria-label={"Додати товар у категорію " + category.name}
           onClick={(event) =>
             window.dispatchEvent(
@@ -84,7 +83,7 @@ function CategorySection({
             )
           }
         >
-          +
+          <IconPlus size={19} aria-hidden="true" />
         </button>
       </div>
       <div id={panelId} hidden={!open} className="category-panel">
@@ -142,12 +141,15 @@ function ShoppingGroups({
     <>
       {/* Explicit selection supports purchases in independently expanded categories. */}
       <div className="selection-toolbar">
+        <h2>Категорії</h2>
         <button
+          aria-pressed={selecting}
           onClick={() => {
             setSelecting(!selecting);
             setSelected([]);
           }}
         >
+          <IconSquareCheck size={16} aria-hidden="true" />
           {selecting ? "Скасувати вибір" : "Вибрати товари"}
         </button>
         {selecting && (
@@ -372,7 +374,9 @@ export default function ProductList(props: Props) {
             Очистити категорії
           </button>
           {props.categories.map((category) => (
-            <label key={category.id}>
+            <label key={category.id} style={{ "--category-color": categoryVisual(category).color } as React.CSSProperties}>
+              <CategoryVisual category={category} />
+              <span>{category.name}</span>
               <input
                 type="checkbox"
                 checked={included.includes(category.id)}
@@ -384,7 +388,6 @@ export default function ProductList(props: Props) {
                   )
                 }
               />
-              {category.name}
             </label>
           ))}
         </fieldset>
@@ -408,21 +411,26 @@ export default function ProductList(props: Props) {
         />
       )}
       {/* The footer never mistakes a partially loaded category set for the full total. */}
-      <div className="shopping-total" role="status">
-        <span>
-          {hasSelection ? "Разом · категорій: " + included.length : "Разом"}
-        </span>
-        <strong>
-          {invalidTags || props.loadError || query.error ? (
-            "Недоступно"
-          ) : !query.data ? (
-            "Завантажуємо…"
-          ) : (
-            <AnimatedNumber value={total} />
-          )}
-        </strong>
-        {query.pending.length > 0 && <small>Зберігається…</small>}
-      </div>
+      <footer className="shopping-total">
+        <div className="shopping-total-inner">
+          <div className="shopping-total-amount" role="status">
+            <span>
+              {hasSelection ? "Разом · категорій: " + included.length : "Разом"}
+            </span>
+            <strong>
+              {invalidTags || props.loadError || query.error ? (
+                "Недоступно"
+              ) : !query.data ? (
+                "Завантажуємо…"
+              ) : (
+                <AnimatedNumber value={total} />
+              )}
+            </strong>
+            {query.pending.length > 0 && <small>Зберігається…</small>}
+          </div>
+          {props.createAction}
+        </div>
+      </footer>
     </main>
   );
 }

@@ -103,7 +103,7 @@ export default function OrderCard({
           event.button !== 0 ||
           !event.isPrimary ||
           // Native links keep their browser long-press and context-menu behavior.
-          (event.target as HTMLElement).closest("button, a")
+          (event.target as HTMLElement).closest("button, a, .product-tags")
         )
           return;
         origin.current = { x: event.clientX, y: event.clientY };
@@ -126,7 +126,7 @@ export default function OrderCard({
       onPointerCancel={cancelHold}
       onPointerLeave={cancelHold}
       onContextMenu={(event) => {
-        if (canManage && !(event.target as HTMLElement).closest("a")) {
+        if (canManage && !(event.target as HTMLElement).closest("a, .product-tags")) {
           event.preventDefault();
           cancelHold();
           setOpen(true);
@@ -155,20 +155,14 @@ export default function OrderCard({
       {/* Show the optional description in every product card without reserving an empty row. */}
       <div className="compact-details">
         <h3 className="font-semibold">{product.name}</h3>
-        {/* Compact tag colors save space; names remain available to assistive technology. */}
+        {/* Open the compact color marks to read tag names by touch or keyboard. */}
         {product.tags.length > 0 && (
-          <ul className="product-tag-marks" aria-label="Теги продукту">
-            {product.tags.map((tag) => (
-              <li
-                key={tag.id}
-                className="product-tag-mark"
-                style={{ backgroundColor: tag.color }}
-                title={tag.name}
-              >
-                <span className="sr-only">{tag.name}</span>
-              </li>
-            ))}
-          </ul>
+          <details className="product-tags">
+            <summary className="product-tag-marks" aria-label={`Теги: ${product.tags.map((tag) => tag.name).join(", ")}`}>
+              {product.tags.map((tag) => <span key={tag.id} className="product-tag-mark" style={{ backgroundColor: tag.color }} title={tag.name} aria-hidden="true" />)}
+            </summary>
+            <ul className="product-tag-names">{product.tags.map((tag) => <li key={tag.id}>{tag.name}</li>)}</ul>
+          </details>
         )}
         {product.description.trim() && (
           <p className="product-description text-muted">

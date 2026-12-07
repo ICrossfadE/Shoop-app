@@ -29,5 +29,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Background reads must persist rotated refresh tokens before route handlers run.
-  matcher: ['/', '/expenses', '/tags', '/settings', '/login', '/invite/:path*', '/auth/:path*', '/api/:path*'],
+  matcher: ['/', '/expenses/:path*', '/tags', '/settings', '/login', '/invite/:path*', '/auth/:path*', '/api/:path*'],
 };

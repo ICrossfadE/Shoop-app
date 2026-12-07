@@ -26,7 +26,12 @@ export type Database = {
       tags: { Row: Tag; Insert: Pick<Tag, 'workspace_id' | 'name' | 'color'>; Update: never; Relationships: [] };
       product_tags: { Row: { workspace_id: string; product_id: string; tag_id: string }; Insert: { workspace_id: string; product_id: string; tag_id: string }; Update: never; Relationships: [] };
       expenses: { Row: Expense; Insert: never; Update: never; Relationships: [] };
-      categories: { Row: Category; Insert: Pick<Category, 'workspace_id' | 'name'>; Update: Pick<Category, 'name'>; Relationships: [] };
+      categories: {
+        Row: Category;
+        Insert: Pick<Category, 'workspace_id' | 'name' | 'color' | 'icon'>;
+        Update: Partial<Pick<Category, 'name' | 'color' | 'icon'>>;
+        Relationships: [];
+      };
       products: {
         Row: Product;
         Insert: Pick<Product, 'workspace_id' | 'name' | 'price' | 'category_id'> & Partial<Pick<Product, 'description' | 'product_url'>>;
@@ -59,6 +64,7 @@ export type Database = {
       filtered_products: { Args: { p_workspace_id: string; p_category_id: string; p_tag_ids: string[] }; Returns: TaggedProduct[] };
       expense_month_tags: { Args: { p_workspace_id: string; p_month: string; p_tag_ids: string[] }; Returns: ExpenseMonth };
       expense_month: { Args: { p_workspace_id: string; p_month: string }; Returns: ExpenseMonth };
+      expense_year: { Args: { p_workspace_id: string; p_year: number; p_tag_ids: string[] }; Returns: import('../expenses').ExpenseYearMonth[] };
       ensure_personal_workspace: {
         Args: Record<string, never>;
         Returns: { workspace_id: string; workspace_name: string; member_role: 'owner' | 'member' }[];

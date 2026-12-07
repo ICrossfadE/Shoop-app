@@ -12,6 +12,7 @@ import {
 import { listCache, discardDeniedAccess } from "@/lib/use-list";
 import { createTag, deleteTag } from "./actions";
 import TagBadge from "../components/TagBadge";
+import ColorControl from "../components/ColorControl";
 import type { Tag } from "@/lib/tags";
 
 // The form previews the exact shared badge and keeps input on failure.
@@ -163,22 +164,9 @@ export default function TagManager({
               className="mt-1 w-full rounded border border-line px-3 py-2"
             />
           </div>
-          <div>
-            <label htmlFor={`${inputId}-color`} className="block font-medium">
-              Колір
-            </label>
-            <input
-              id={`${inputId}-color`}
-              name="color"
-              type="color"
-              required
-              value={color}
-              onChange={(event) => setColor(event.target.value.toUpperCase())}
-              className="mt-1 h-11 w-12 cursor-pointer rounded p-0"
-            />
-          </div>
+          <ColorControl color={color} onChange={setColor} />
           <div aria-label="Попередній вигляд тегу">
-            <TagBadge tag={{ name: name.trim() || "Назва тегу", color }} />
+            <TagBadge settings tag={{ name: name.trim() || "Назва тегу", color }} />
           </div>
         </fieldset>
         {error && (
@@ -208,28 +196,26 @@ export default function TagManager({
           {visible.length === 0 ? (
             <p>Тегів ще немає. Створіть перший тег.</p>
           ) : (
-            <ul className="flex flex-wrap gap-3">
+            <ul className="flex flex-wrap gap-1.5">
               {visible.map((tag) => (
                 <li
                   key={tag.id}
-                  className="managed-tag border rounded-4xl px-2 bg-gray-100 text-sm text-foreground shadow-sm"
+                  className="managed-tag"
                 >
-                  <TagBadge tag={tag} />
-                  <button
-                    type="button"
-                    aria-label={"Видалити тег " + tag.name}
-                    disabled={pending || !!deleting}
-                    onClick={() => {
-                      setDeleting(tag);
-                      setDeleteError("");
-                    }}
-                  >
-                    <IconX
-                      size={20}
-                      aria-hidden="true"
-                      className="text-danger"
-                    />
-                  </button>
+                  <TagBadge settings tag={tag}>
+                    <button
+                      type="button"
+                      className="tag-remove"
+                      aria-label={"Видалити тег " + tag.name}
+                      disabled={pending || !!deleting}
+                      onClick={() => {
+                        setDeleting(tag);
+                        setDeleteError("");
+                      }}
+                    >
+                      <IconX size={14} aria-hidden="true" />
+                    </button>
+                  </TagBadge>
                 </li>
               ))}
             </ul>

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateProduct } from '../lib/products.ts';
-import { productTotal, savings } from '../lib/money.ts';
+import { compareExpenses, productTotal, savings } from '../lib/money.ts';
 import { matches, listKey } from '../lib/list-model.ts';
 import { chooseCategory, lastCategoryKey } from '../lib/shopping.ts';
 import type { TaggedProduct } from '../lib/tags.ts';
@@ -32,6 +32,15 @@ test('savings preserve the initial plan, count known rows and report overspendin
   assert.deepEqual(savings([{ amount: .20, planned_amount: .21 }]), { amount: .01, compared: 1, total: 1 });
   assert.deepEqual(savings([{ amount: 999 }]), { amount: 0, compared: 0, total: 1 });
   assert.equal(initial.planned_amount, 300);
+});
+
+test('monthly plan and actual use the same purchases and retain a real zero plan', () => {
+  assert.deepEqual(compareExpenses([
+    { planned_amount: 0, amount: 0.11 },
+    { planned_amount: 0.33, amount: 0.22 },
+    { planned_amount: null, amount: 100 },
+  ]), { plan: 0.33, actual: 0.33, amount: 0, compared: 2, total: 3 });
+  assert.deepEqual(compareExpenses([{ amount: 11 }]), { plan: null, actual: 0, amount: 0, compared: 0, total: 1 });
 });
 
 test('OR filtering matches either tag once and supports all-category snapshots', () => {

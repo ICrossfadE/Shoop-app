@@ -4,6 +4,7 @@ import CacheBoundary from "./components/CacheBoundary";
 import type { Metadata } from "next";
 import { Montserrat, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "./redesign.css";
 import { readTheme } from "@/lib/server-theme";
 
 // Self-host the shared font, including Ukrainian glyphs.

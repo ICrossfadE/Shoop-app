@@ -14,6 +14,15 @@ export type ExpenseMonth = {
   categories: { category_id: string; category_name: string; total: number; count: number }[];
   items: Expense[];
 };
+export type ExpenseYearMonth = { month: string; total: number };
+
+const monthLabel = new Intl.DateTimeFormat('uk-UA', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+
+// Month keys already represent Kyiv calendar boundaries, independent of the display device.
+export function formatExpenseMonth(month: string) {
+  const label = monthLabel.format(new Date(`${month}-01T00:00:00Z`));
+  return label.charAt(0).toLocaleUpperCase('uk-UA') + label.slice(1);
+}
 
 // Use the same timezone as the database aggregation, regardless of server timezone.
 export function currentKyivMonth(now = new Date()): string {

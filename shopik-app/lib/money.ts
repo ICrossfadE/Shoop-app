@@ -26,19 +26,26 @@ export function productTotal(product: {
   return (Math.round(product.price * 100) * (product.quantity ?? 1)) / 100;
 }
 
-// Unknown historical plans are excluded, never treated as a zero budget.
-export function savings(
+// The plan and fact always describe the same set of purchases.
+export function compareExpenses(
   items: { amount: number; planned_amount?: number | null }[],
 ) {
-  const known = items.filter((item) => item.planned_amount != null);
-  const kopecks = known.reduce(
-    (sum, item) =>
-      sum +
-      Math.round(item.planned_amount! * 100) -
-      Math.round(item.amount * 100),
-    0,
-  );
-  return { amount: kopecks / 100, compared: known.length, total: items.length };
+  let plan = 0;
+  let actual = 0;
+  let compared = 0;
+  for (const item of items) {
+    if (item.planned_amount == null) continue;
+    plan += Math.round(item.planned_amount * 100);
+    actual += Math.round(item.amount * 100);
+    compared++;
+  }
+  return { plan: compared ? plan / 100 : null, actual: actual / 100, amount: (plan - actual) / 100, compared, total: items.length };
+}
+
+// Preserve the public savings result for existing callers.
+export function savings(items: Parameters<typeof compareExpenses>[0]) {
+  const { amount, compared, total } = compareExpenses(items);
+  return { amount, compared, total };
 }
 
 // Compare the current full amount with the immutable plan, always in kopecks.
