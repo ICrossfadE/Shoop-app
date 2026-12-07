@@ -75,7 +75,7 @@ export default function TagFilter({
                 );
               }}
             >
-              <TagBadge tag={tag} selected={selected.includes(tag.id)} />
+              <TagBadge settings tag={tag} selected={selected.includes(tag.id)} />
             </button>
           ))}
           {!tags.length && <span className="text-muted">Тегів ще немає</span>}

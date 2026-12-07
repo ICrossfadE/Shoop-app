@@ -8,7 +8,7 @@ import AnimatedNumber from "./AnimatedNumber";
 
 const months = ["Січ", "Лют", "Бер", "Кві", "Тра", "Чер", "Лип", "Сер", "Вер", "Жов", "Лис", "Гру"];
 
-// Real buttons make the chart usable without a pointer; the list uses the same data.
+// Real buttons make the monthly chart usable without a pointer.
 export default function ExpenseYear({ workspaceId, userId, tagFilter, month, generation, onMonthChange, afterChart }: {
   workspaceId: string;
   userId: string;
@@ -67,9 +67,5 @@ export default function ExpenseYear({ workspaceId, userId, tagFilter, month, gen
       </>}
     </section>
     {afterChart}
-    {rows && <section className="redesign-panel year-totals" aria-labelledby="year-totals-title">
-      <h2 id="year-totals-title">Помісячні суми</h2>
-      <ul>{[...rows].reverse().map((row) => <li key={row.month}><button type="button" aria-pressed={row.month === month} onClick={() => onMonthChange(row.month)}><span>{formatExpenseMonth(row.month)}</span><strong>{formatMoney(row.total)}</strong></button></li>)}</ul>
-    </section>}
   </>);
 }

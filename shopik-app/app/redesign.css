@@ -204,8 +204,6 @@
 .expense-category-amount { text-align: end; overflow-wrap: anywhere; }
 .expense-category .category-visual { background: transparent; }
 .shopik-shell .expense-category strong { color: var(--category-ink); }
-.shopik-shell .plan-actual-link { display: block; color: inherit; text-decoration: none; }
-.shopik-shell .plan-actual-link:hover { box-shadow: 0 0 0 1px var(--accent); }
 .shopik-shell .savings-summary .expense-comparison { margin-block-start: 8px; }
 .shopik-shell .savings-summary .expense-comparison > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 3px 10px; }
 .shopik-shell .savings-summary .expense-comparison dd { margin: 0; }
@@ -220,10 +218,8 @@
 .year-chart-column > span { display: block; width: 70%; max-width: 24px; height: var(--bar-height); min-height: 2px; border-radius: 5px 5px 0 0; background: color-mix(in srgb, var(--accent) 56%, var(--surface)); }
 .year-chart button[aria-pressed="true"] .year-chart-column > span { background: var(--accent); }
 .year-chart button[aria-pressed="true"] { color: var(--link); font-weight: 780; }
-.year-selected, .year-totals button { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 5px 12px; padding: 8px 10px; border-radius: 10px; overflow-wrap: anywhere; }
-.year-selected, .year-totals button[aria-pressed="true"] { background: var(--shell-tint); }
-.year-totals h2 { padding-bottom: 7px; font-weight: 740; }
-.year-totals button { width: 100%; min-height: 42px; text-align: start; }
+.year-selected { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 5px 12px; padding: 8px 10px; border-radius: 10px; overflow-wrap: anywhere; }
+.year-selected { background: var(--shell-tint); }
 
 /* Settings disclosures use the same cards, but keep their individual palette previews. */
 .shopik-shell .settings-grid { align-items: start; gap: 12px; padding-bottom: 40px; }

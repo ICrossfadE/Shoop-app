@@ -3,7 +3,7 @@ import type { Category } from './categories';
 import type { Tag } from './tags';
 import type { Theme } from './theme';
 import type { ListData, ListFilter } from './domain/list-model';
-export type Screen = 'products' | 'expenses' | 'plan-actual' | 'settings';
+export type Screen = 'products' | 'expenses' | 'settings';
 export type WorkspaceBoot = {
   revokedWorkspaceId?: string;
   membershipVersion?: string;

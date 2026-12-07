@@ -44,10 +44,10 @@ export async function loadWorkspaceApp(
   const invalid =
     selectedTags === null ||
     selectedTags.some((id) => !tags.data?.some((tag) => tag.id === id));
-  const month = screen !== "plan-actual" && isExpenseMonth(requested.month)
+  const month = isExpenseMonth(requested.month)
     ? requested.month
     : currentKyivMonth();
-  const kind = screen === "expenses" || screen === "plan-actual" ? "expenses" : "products";
+  const kind = screen === "expenses" ? "expenses" : "products";
   const result =
     screen !== "settings" && !invalid && !tags.error && !categories.error
       ? await supabase.rpc("list_snapshot", {

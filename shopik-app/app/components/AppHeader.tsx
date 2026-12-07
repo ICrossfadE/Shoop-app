@@ -30,7 +30,7 @@ export default function AppHeader({
           </Link>
           <Link
             href="/expenses"
-            aria-current={page === "expenses" || page === "plan-actual" ? "page" : undefined}
+            aria-current={page === "expenses" ? "page" : undefined}
           >
             <IconWallet size={17} aria-hidden="true" />Витрати
           </Link>

@@ -6,14 +6,13 @@ import { canDeleteExpense } from "@/lib/permissions";
 import { mutateProduct } from "@/lib/mutate-product";
 import { useSearchParams } from "next/navigation";
 import { currentKyivMonth, formatExpenseMonth, isExpenseMonth } from "@/lib/expenses";
-import { creationDate } from "@/lib/identity";
 import { readTagFilter } from "@/lib/tags";
 import { useList, navigateList } from "@/lib/use-list";
 import type { ListData, ListFilter } from "@/lib/list-model";
 import type { Tag } from "@/lib/tags";
 import type { Category } from "@/lib/categories";
 import ExpenseChart from "./ExpenseChart";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { Expense } from "@/lib/expenses";
 import OrderCard from "./OrderCard";
 import ExpensePriceDialog from "./ExpensePriceDialog";
@@ -21,8 +20,6 @@ import TagFilter from "./TagFilter";
 import ExpenseYear from "./ExpenseYear";
 import PlanActualSummary from "./PlanActualSummary";
 import ScreenLink from "./ScreenLink";
-import AnimatedNumber from "./AnimatedNumber";
-import { IconArrowLeft } from "@tabler/icons-react";
 
 // Refresh the calendar period when the tab stays open past Kyiv midnight.
 function subscribeToMonth(update: () => void) {
@@ -37,15 +34,14 @@ function subscribeToMonth(update: () => void) {
 }
 
 // A historical overview loads the current card without replacing its selected month.
-function CurrentMonthCard({ userId, workspaceId, membershipVersion, filter, href }: {
+function CurrentMonthCard({ userId, workspaceId, membershipVersion, filter }: {
   userId: string;
   workspaceId: string;
   membershipVersion?: string;
   filter: ListFilter;
-  href: string;
 }) {
   const query = useList(userId, workspaceId, filter, filter, undefined, membershipVersion);
-  return <PlanActualSummary month={filter.month} data={query.data?.expenses} href={href} />;
+  return <PlanActualSummary month={filter.month} data={query.data?.expenses} />;
 }
 
 // Month, rows and totals switch as one keyed snapshot, never mixing filters.
@@ -58,7 +54,6 @@ export default function ExpenseList({
   initialFilter,
   initial,
   loadError,
-  detail = false,
 }: {
   membershipVersion?: string;
   userId: string;
@@ -68,20 +63,15 @@ export default function ExpenseList({
   initialFilter: ListFilter;
   initial?: ListData;
   loadError: boolean;
-  detail?: boolean;
 }) {
   const params = useSearchParams();
-  const detailHeading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (detail) detailHeading.current?.focus({ preventScroll: true });
-  }, [detail]);
   const [editing, setEditing] = useState<{
     expense: Expense;
     trigger: HTMLElement;
   } | null>(null);
   const currentMonth = useSyncExternalStore(subscribeToMonth, currentKyivMonth, currentKyivMonth);
   const requestedMonth = params.get("month");
-  const month = !detail && isExpenseMonth(requestedMonth) ? requestedMonth : currentMonth;
+  const month = isExpenseMonth(requestedMonth) ? requestedMonth : currentMonth;
   const view = params.get("view") === "year" ? "year" : "categories";
   const selectedTags = readTagFilter(params.getAll("tag"));
   const invalidTags =
@@ -101,15 +91,6 @@ export default function ExpenseList({
   const tagParams = new URLSearchParams();
   (selectedTags ?? []).forEach((tag) => tagParams.append("tag", tag));
   const tagFilter = tagParams.toString();
-  const cardParams = new URLSearchParams(tagParams);
-  if (isExpenseMonth(requestedMonth)) cardParams.set("fromMonth", requestedMonth);
-  if (view === "year") cardParams.set("view", view);
-  const planHref = `/expenses/plan-actual${cardParams.size ? `?${cardParams}` : ""}`;
-  const fromMonth = params.get("fromMonth");
-  if (isExpenseMonth(fromMonth)) tagParams.set("month", fromMonth);
-  if (view === "year") tagParams.set("view", view);
-  const backHref = `/expenses${tagParams.size ? `?${tagParams}` : ""}`;
-
   // Archive navigation preserves tags and the overview selected by the user.
   function overviewHref(nextView: typeof view, nextMonth = month) {
     const next = new URLSearchParams(params.toString());
@@ -132,32 +113,8 @@ export default function ExpenseList({
     (query.data?.authors ?? []).map((author) => [author.product_id, author]),
   );
   const currentCard = invalidTags ? null : month === currentMonth
-    ? <PlanActualSummary month={currentMonth} data={data} href={planHref} />
-    : <CurrentMonthCard userId={userId} workspaceId={workspace.workspace_id} membershipVersion={membershipVersion} filter={{ ...filter, month: currentMonth }} href={planHref} />;
-  if (detail) return (
-    <main className="app-main mobile-main expense-main expense-detail space-y-4">
-      <ScreenLink href={backHref} className="expense-back"><IconArrowLeft size={18} aria-hidden="true" />До витрат</ScreenLink>
-      <h1 ref={detailHeading} tabIndex={-1}>План і факт</h1>
-      {invalidTags ? <p role="alert">Тег недоступний. <ScreenLink href="/expenses/plan-actual" className="underline">Скинути фільтр</ScreenLink></p> : <>
-        {(query.error || error) && <p role="alert">{query.error || "Не вдалося завантажити витрати."} <button type="button" className="underline" onClick={query.retry}>Спробувати знову</button></p>}
-        {query.loading && <p role="status">{data ? "Оновлюємо витрати…" : "Завантажуємо витрати…"}</p>}
-        {data && <>
-          <PlanActualSummary month={month} data={data} detail />
-          <section aria-labelledby="plan-actual-purchases">
-            <h2 id="plan-actual-purchases">Покупки за період</h2>
-            {!data.items.length && <p className="text-muted">Цього місяця покупок{selectedTags?.length ? " із вибраними тегами" : ""} немає.</p>}
-            <ul className="plan-purchases">
-              {data.items.map((expense) => <li key={expense.id} className="redesign-panel">
-                <div className="expense-card-heading"><h3>{expense.name}</h3><strong><AnimatedNumber value={expense.amount} /></strong></div>
-                <p className="text-sm text-muted"><time dateTime={expense.occurred_at}>{creationDate(expense.occurred_at)}</time> · {expense.category_name}{expense.archived && " · Архів"}</p>
-                <ExpenseComparison item={expense} compact />
-              </li>)}
-            </ul>
-          </section>
-        </>}
-      </>}
-    </main>
-  );
+    ? <PlanActualSummary month={currentMonth} data={data} />
+    : <CurrentMonthCard userId={userId} workspaceId={workspace.workspace_id} membershipVersion={membershipVersion} filter={{ ...filter, month: currentMonth }} />;
   return (
     <div className="flex flex-1 flex-col bg-page text-foreground">
       {/* Shared authenticated navigation. */}

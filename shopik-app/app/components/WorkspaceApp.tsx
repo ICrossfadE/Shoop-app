@@ -16,9 +16,7 @@ import CreateAction from "./CreateAction";
 export default function WorkspaceApp({ boot }: { boot: WorkspaceBoot }) {
   const pathname = usePathname();
   const screen: Screen =
-    pathname === "/expenses/plan-actual"
-      ? "plan-actual"
-      : pathname === "/expenses"
+    pathname === "/expenses"
       ? "expenses"
       : pathname === "/settings"
         ? "settings"
@@ -239,11 +237,10 @@ export default function WorkspaceApp({ boot }: { boot: WorkspaceBoot }) {
           }
           createAction={<CreateAction key={boot.workspace.workspace_id} boot={metadata} onChange={changed} inline />}
         />
-      ) : screen === "expenses" || screen === "plan-actual" ? (
+      ) : screen === "expenses" ? (
         <ExpenseList
           key={screen}
           categories={metadata.categories}
-          detail={screen === "plan-actual"}
           membershipVersion={boot.membershipVersion}
           userId={boot.userId}
           workspace={boot.workspace}
