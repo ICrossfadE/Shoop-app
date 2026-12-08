@@ -80,7 +80,8 @@
   input:not([type="hidden"]),
   textarea,
   select {
-    min-height: 44px;
+    min-height: 32px;
+    min-width: 32px;
     border-radius: 12px;
     max-width: 100%;
   }
@@ -164,7 +165,8 @@
   min-width: 0;
 }
 .product-rows {
-  background: var(--surface);
+  /* background: var(--surface); */
+  background: rgba(255, 255, 255, 0.3) !important;
   border: 1px solid var(--divider);
   border-radius: 22px;
   padding: 0 22px;

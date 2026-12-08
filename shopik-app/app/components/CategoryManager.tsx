@@ -1,5 +1,6 @@
 "use client";
 import type { MutationData } from "@/lib/list-model";
+import { IconPencil, IconX } from "@tabler/icons-react";
 import {
   useId,
   useState,
@@ -163,8 +164,8 @@ export default function CategoryManager({
     <div className="category-manager" data-locked={pending || ambiguous}>
       {/* Category creation and editing share the same appearance fields. */}
       <form onSubmit={submit} className="my-4 space-y-2">
-        <fieldset disabled={formBusy || ambiguous} className="space-y-2">
-          <div>
+        <fieldset disabled={formBusy || ambiguous} className="category-form-fields">
+          <div className="min-w-0">
             <label htmlFor={inputId} className="block font-medium">
               {editing ? "Назва категорії" : "Назва нової категорії"}
             </label>
@@ -186,7 +187,7 @@ export default function CategoryManager({
         <div className="flex flex-wrap gap-2">
           <button
             disabled={formBusy}
-            className="rounded button-primary px-3 py-2 disabled:opacity-50 w-full sm:w-auto"
+            className="rounded button-primary px-3 py-2 disabled:opacity-50 w-full"
           >
             {pending
               ? "Збереження…"
@@ -199,7 +200,7 @@ export default function CategoryManager({
               type="button"
               disabled={pending || ambiguous}
               onClick={resetForm}
-              className="rounded border px-3 py-2"
+              className="rounded border px-3 py-2 w-full sm:w-auto"
             >
               Скасувати
             </button>
@@ -227,28 +228,36 @@ export default function CategoryManager({
               <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
                 {category.name}
               </span>
-              <button
-                disabled={busy.includes(category.id) || ambiguous || formBusy}
-                onClick={() => {
-                  formKey.current = crypto.randomUUID();
-                  setEditing(category.id);
-                  setName(category.name);
-                  setAppearance({ color: category.color ?? null, icon: category.icon ?? null });
-                  setError("");
-                  setNotice("");
-                  nameInput.current?.focus();
-                }}
-                className="rounded border px-2 py-1"
-              >
-                Редагувати
-              </button>
-              <button
-                disabled={busy.includes(category.id) || ambiguous || formBusy}
-                onClick={() => remove(category)}
-                className="rounded border border-danger px-2 py-1 text-danger"
-              >
-                Видалити
-              </button>
+              <div className="flex shrink-0 gap-2">
+                <button
+                  type="button"
+                  aria-label={`Редагувати категорію «${category.name}»`}
+                  title="Редагувати"
+                  disabled={busy.includes(category.id) || ambiguous || formBusy}
+                  onClick={() => {
+                    formKey.current = crypto.randomUUID();
+                    setEditing(category.id);
+                    setName(category.name);
+                    setAppearance({ color: category.color ?? null, icon: category.icon ?? null });
+                    setError("");
+                    setNotice("");
+                    nameInput.current?.focus();
+                  }}
+                  className="icon-action disabled:opacity-50"
+                >
+                  <IconPencil size={20} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Видалити категорію «${category.name}»`}
+                  title="Видалити"
+                  disabled={busy.includes(category.id) || ambiguous || formBusy}
+                  onClick={() => remove(category)}
+                  className="icon-action category-delete-action disabled:opacity-50"
+                >
+                  <IconX size={20} aria-hidden="true" />
+                </button>
+              </div>
             </li>
           ))}
         </ul>

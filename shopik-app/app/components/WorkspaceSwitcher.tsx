@@ -127,9 +127,9 @@ export default function WorkspaceSwitcher({
         {options.map((option) => (
           <li
             key={option.id}
-            className="workspace-option flex min-w-0 flex-col items-start gap-3 rounded border p-3 sm:flex-row sm:items-center"
+            className="workspace-option flex-col min-w-0 flex-col items-start gap-3 rounded border p-3 sm:flex-row sm:items-center"
           >
-            <div className="w-full min-w-0 break-words sm:flex-1">
+            <div className="w-full min-w-0 mb-2 break-words sm:flex-1">
               <p className="font-semibold">{option.name}</p>
               <p className="text-sm text-muted">
                 {option.personal
@@ -164,7 +164,7 @@ export default function WorkspaceSwitcher({
               <button
                 disabled={busy}
                 onClick={() => open(option.id)}
-                className="button-primary px-4 py-3 w-full sm:w-auto"
+                className="button-primary px-4 py-3 w-full"
               >
                 Відкрити простір
               </button>
@@ -175,7 +175,7 @@ export default function WorkspaceSwitcher({
       <button
         disabled={busy || !loaded}
         onClick={() => open()}
-        className="rounded border px-4 py-3 w-full sm:w-auto"
+        className="rounded border px-4 py-3 w-full"
       >
         {options.some((option) => option.personal)
           ? "Відкрити мій простір"

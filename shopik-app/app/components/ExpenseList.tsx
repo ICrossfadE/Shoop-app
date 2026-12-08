@@ -137,7 +137,7 @@ export default function ExpenseList({
         )}
         {/* Changing the month retains all tag filters, including before hydration. */}
         <form
-          className="expense-time-filter flex flex-wrap items-end gap-2"
+          className="expense-time-filter grid grid-cols-1 items-end gap-2"
           action="/expenses"
           onSubmit={(event) => {
             event.preventDefault();
@@ -165,7 +165,7 @@ export default function ExpenseList({
               max="9999-12"
               defaultValue={month}
               required
-              className="mt-1 rounded border border-line bg-surface px-3 py-2"
+              className="mt-1 rounded border border-line bg-surface px-3 py-2 w-full text-sm text-foreground placeholder:text-muted focus:border-primary focus:ring focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
           <button className="rounded button-primary px-4 py-2">Показати</button>

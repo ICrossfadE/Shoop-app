@@ -44,7 +44,7 @@ export default function CategoryIconPicker({
         onClick={() => setOpen(true)}
       >
         <SelectedIcon size={21} aria-hidden="true" />
-        <span>{label}</span>
+        <span className="category-icon-name">{label}</span>
       </button>
       {open && (
         <dialog
